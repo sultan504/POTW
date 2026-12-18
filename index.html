@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player of the Week Flyer Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+body{--ink:#38003c;--pill2:#38003c;--pill2t:#fff;--mat:#fff;--chip:#fff;--chipt:#38003c;--shadow:rgba(56,0,60,.25);
+ --bg:radial-gradient(700px 520px at 100% 0%,rgba(0,255,133,.14),transparent 70%),radial-gradient(700px 520px at 0% 100%,rgba(4,245,255,.14),transparent 70%),linear-gradient(160deg,#fff,#eef0f8 60%,#e2e6f3)}
+body[data-bg=aurora]{--mat:rgba(255,255,255,.42);--chip:rgba(255,255,255,.6);
+ --bg:radial-gradient(650px 650px at 0% 12%,#14f0a0,transparent 65%),radial-gradient(650px 560px at 100% 18%,#52d1ff,transparent 65%),radial-gradient(760px 650px at 15% 88%,#b07bff,transparent 65%),radial-gradient(760px 650px at 95% 82%,#4f7dff,transparent 65%),linear-gradient(135deg,#7ab8ff,#9a8cff)}
+body[data-bg=night]{--ink:#fff;--pill2:#fff;--pill2t:#38003c;--mat:#2a0030;--chip:rgba(255,255,255,.12);--chipt:#fff;--shadow:rgba(0,0,0,.5);
+ --bg:radial-gradient(800px 620px at 50% 32%,#6a0f78,transparent 70%),linear-gradient(180deg,#38003c,#1a001d)}
+
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:#14081a;color:#fff;font-family:'Outfit',system-ui,sans-serif;min-height:100vh;padding:clamp(12px,3vw,24px)}
+body[data-mode=s] .gt,body[data-mode=t] .gs{display:none}
+
+/* ---------- Page layout ---------- */
+.app{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:24px;max-width:1120px;margin:0 auto;align-items:start}
+.preview{position:sticky;top:24px;display:flex;justify-content:center;min-width:0}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr);max-width:640px}
+  .preview{position:static;order:-1}
+}
+
+/* ---------- Control panel ---------- */
+.panel{background:#241030;border-radius:20px;padding:clamp(16px,4vw,22px);min-width:0}
+.panel h2{font:800 24px 'Outfit'}
+.panel h3{font:700 17px 'Outfit';margin:22px 0 6px}
+.panel label.l{display:block;font-size:15px;font-weight:600;margin:10px 0 5px;color:#d3c4df}
+.panel input[type=text],.panel input[type=number]{width:100%;min-width:0;padding:11px 14px;border:0;border-radius:12px;background:#160a1f;color:#fff;font:600 16px 'Outfit',sans-serif}
+.panel input::placeholder{color:#8c7a9a}
+.panel :focus-visible{outline:3px solid #04f5ff;outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.row.two{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg.f{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg button{padding:11px 6px;border:0;border-radius:12px;font:600 15px 'Outfit';color:#fff;cursor:pointer;background:#160a1f}
+.seg button.on{background:#00ff85;color:#38003c}
+.file{display:block;position:relative;text-align:center;padding:12px;border-radius:12px;cursor:pointer;font-weight:600;font-size:15px;margin-top:8px;background:#3d2150}
+.file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.file:focus-within{outline:3px solid #04f5ff;outline-offset:2px}
+.adj{margin-top:6px;padding:4px 14px 14px;border-radius:12px;background:#160a1f}
+.adj[hidden]{display:none}
+.adj p{font-size:14px;color:#a995b9;margin-top:10px}
+.adj input[type=range]{width:100%;accent-color:#00ff85}
+.mini{margin-top:10px;width:100%;padding:10px;border:0;border-radius:10px;background:#3d2150;color:#fff;font:600 15px 'Outfit';cursor:pointer}
+.photo.cut{background:radial-gradient(circle at 50% 35%,#fff,#b9c4ff 72%)}
+body[data-bg=night] .photo.cut{background:radial-gradient(circle at 50% 35%,#a24ab5,#38003c 78%)}
+.photo svg.guide{display:none;inset:0;margin:0;width:100%;height:100%;opacity:1;pointer-events:none}
+.flyer.guides .photo.has svg.guide{display:block}
+.adj .st{margin-top:8px}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:15px;font-weight:600;color:#d3c4df;cursor:pointer}
+.check input{width:20px;height:20px;margin-top:1px;accent-color:#00ff85;flex:none}
+.note{font-size:14px;color:#a995b9;margin-top:8px}
+.btn{width:100%;margin-top:22px;padding:15px;border:0;border-radius:14px;cursor:pointer;font:800 18px 'Outfit';color:#38003c;background:#00ff85}
+.btn:disabled{opacity:.6;cursor:wait}
+
+/* ---------- Flyer (1080 x 1350, scaled to fit) ---------- */
+.wrap{position:relative;overflow:hidden;border-radius:6px}
+#stage{width:1080px;height:1350px;transform-origin:top left}
+.flyer{position:relative;width:1080px;height:1350px;overflow:hidden;text-align:center;font-family:'Outfit',sans-serif;color:var(--ink);background:var(--bg)}
+.flyer.t3 .s,.flyer:not(.t3) .t{display:none!important}
+
+.topbar{position:absolute;left:50%;top:0;width:760px;height:84px;margin-left:-380px;border-radius:0 0 40px 40px;display:flex;align-items:center;justify-content:center;gap:18px;padding:0 40px;background:#00ff85;color:#38003c}
+.topbar span{font:800 36px 'Outfit';white-space:nowrap}
+.topbar img{height:62px;max-width:130px;object-fit:contain;display:none}.topbar img.on{display:block}
+
+.pills{position:absolute;top:106px;left:0;right:0;display:flex;justify-content:center;gap:14px}
+.pill{padding:8px 30px 10px;border-radius:12px;font:800 34px/1.2 'Outfit';white-space:nowrap}
+.p1{background:linear-gradient(90deg,#04f5ff,#00ff85 50%,#e4ff3b);color:#38003c}
+.p2{background:var(--pill2);color:var(--pill2t);letter-spacing:6px;padding-left:36px}
+
+.title{position:absolute;top:186px;left:0;right:0}
+.l1{font:900 150px/.95 'Outfit';letter-spacing:-2px;white-space:nowrap}
+.l1 b{font-weight:900}
+.l1 span{font-weight:500;font-size:84px;letter-spacing:0;margin-left:12px}
+.l2{font:900 250px/.85 'Outfit';letter-spacing:-5px}
+
+.card{position:absolute;padding:5px;border-radius:34px;background:linear-gradient(135deg,#00ff85,#04f5ff);box-shadow:0 30px 56px var(--shadow)}
+.mat{position:relative;width:100%;height:100%;border-radius:30px;background:var(--mat);padding:10px}
+.photo{position:relative;width:100%;height:100%;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#cfd6ff,#8e9bff)}
+.photo img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:center;user-select:none;-webkit-user-drag:none}
+.photo.has{cursor:grab}.photo.has:active{cursor:grabbing}
+.photo svg{position:absolute;inset:0;margin:auto;width:55%;opacity:.55}
+.namebar{position:absolute;left:10px;right:10px;bottom:10px;height:96px;border-radius:0 0 22px 22px;background:linear-gradient(90deg,#00ff85,#e4ff3b);display:grid;place-items:center;padding:0 28px}
+.namebar span{display:block;width:100%;text-align:center;font:800 58px/1.15 'Outfit';color:#38003c;white-space:nowrap}
+.cs{top:566px;left:50%;width:760px;height:545px;margin-left:-380px}
+.c1{top:612px;left:370px;width:340px;height:540px}
+.c2{top:652px;left:50px;width:300px;height:480px}
+.c3{top:652px;left:730px;width:300px;height:480px}
+.c1 .namebar,.c2 .namebar,.c3 .namebar{height:70px}
+.rank{position:absolute;top:-40px;left:50%;margin-left:-38px;width:76px;height:76px;border-radius:50%;background:#38003c;color:#00ff85;border:4px solid #00ff85;font:900 42px 'Outfit';display:grid;place-items:center;z-index:2}
+
+.stats{position:absolute;left:70px;right:70px;top:1134px;display:flex;gap:18px}
+.chip{flex:1;height:72px;border-radius:16px;background:var(--chip);color:var(--chipt);display:flex;align-items:center;justify-content:center;gap:12px;font:800 40px 'Outfit';box-shadow:0 8px 18px var(--shadow)}
+.chip i{font:700 22px 'Outfit';font-style:normal;opacity:.7}
+
+.bottom{position:absolute;left:60px;right:60px;top:1226px;height:84px;display:flex;gap:20px;align-items:center}
+.qr{width:84px;height:84px;border-radius:18px;background:#fff;padding:7px;display:none;box-shadow:0 8px 18px var(--shadow)}
+.qr.on{display:block}
+.qr canvas,.qr img{width:70px!important;height:70px!important}
+.band{flex:1;height:84px;border-radius:20px;background:var(--chip);display:none;align-items:center;justify-content:center;gap:34px;padding:0 24px;box-shadow:0 8px 18px var(--shadow)}
+.band.on{display:flex}.band img{max-height:56px;max-width:180px;object-fit:contain}
+.club{width:84px;height:84px;border-radius:50%;background:#fff;padding:10px;display:none;box-shadow:0 8px 18px var(--shadow);margin-left:auto}
+.club.on{display:block}.club img{width:100%;height:100%;object-fit:contain}
+.foot{position:absolute;bottom:10px;left:60px;right:60px;font:700 22px/1 'Outfit';opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body data-bg="" data-mode="s">
+
+<div class="app">
+<section class="panel" aria-label="Flyer controls">
+  <h2>Flyer generator</h2>
+
+  <h3>Layout</h3>
+  <div class="seg" id="modeSeg"><button type="button" class="on" data-v="s">Player of the Week</button><button type="button" data-v="t">Top 3</button></div>
+  <label class="check"><input type="checkbox" id="guideOn" checked>Show a face guide in the preview. It is not in the download.</label>
+
+  <div class="gs">
+    <h3>Player</h3>
+    <label class="file">Upload player photo<input id="photoIn" type="file" accept="image/*"></label>
+    <div class="adj" data-for="photoOut" hidden></div>
+    <label class="l" for="nameIn">Player name</label>
+    <input id="nameIn" type="text" value="Player Name" maxlength="28">
+    <div class="row">
+      <div><label class="l" for="goalsIn">Goals</label><input id="goalsIn" type="number" value="0" min="0" inputmode="numeric"></div>
+      <div><label class="l" for="ratingIn">Rating</label><input id="ratingIn" type="text" value="9.0" maxlength="5"></div>
+      <div><label class="l" for="assistsIn">Assists</label><input id="assistsIn" type="number" value="0" min="0" inputmode="numeric"></div>
+    </div>
+    <label class="file">Club or flag badge (optional)<input id="clubIn" type="file" accept="image/*"></label>
+  </div>
+
+  <div class="gt">
+    <h3>Top 3 players</h3>
+    <label class="l" for="n1">1st place</label><input id="n1" type="text" value="First Player" maxlength="22">
+    <label class="file">Photo, 1st<input id="p1" type="file" accept="image/*"></label>
+    <div class="adj" data-for="i1" hidden></div>
+    <label class="l" for="n2">2nd place</label><input id="n2" type="text" value="Second Player" maxlength="22">
+    <label class="file">Photo, 2nd<input id="p2" type="file" accept="image/*"></label>
+    <div class="adj" data-for="i2" hidden></div>
+    <label class="l" for="n3">3rd place</label><input id="n3" type="text" value="Third Player" maxlength="22">
+    <label class="file">Photo, 3rd<input id="p3" type="file" accept="image/*"></label>
+    <div class="adj" data-for="i3" hidden></div>
+  </div>
+
+  <h3>Flyer details</h3>
+  <div class="row two">
+    <div><label class="l" for="weekIn">Week</label><input id="weekIn" type="number" value="1" min="1" inputmode="numeric"></div>
+    <div><label class="l" for="labelIn">Label</label><input id="labelIn" type="text" value="WINNER" maxlength="12"></div>
+  </div>
+  <label class="l" for="leagueIn">League name</label>
+  <input id="leagueIn" type="text" value="eFootball Champions League" maxlength="30">
+  <label class="l" for="footIn">Footer text</label>
+  <input id="footIn" type="text" value="Season 1, @yourleague" maxlength="44">
+
+  <h3>Branding</h3>
+  <label class="file">League logo (top bar)<input id="logoIn" type="file" accept="image/*"></label>
+  <label class="file">Sponsor logos (pick several)<input id="spIn" type="file" accept="image/*" multiple></label>
+  <label class="l" for="qrIn">QR code link</label>
+  <input id="qrIn" type="text" placeholder="https://yourleague.com">
+
+  <h3>Background</h3>
+  <div class="seg f" id="bgSeg">
+    <button type="button" class="on" data-v="">Clean</button><button type="button" data-v="aurora">Aurora</button><button type="button" data-v="night">Night</button>
+  </div>
+
+  <h3>Export size</h3>
+  <div class="seg f" id="fmtSeg">
+    <button type="button" class="on" data-v="post">Post 4:5</button><button type="button" data-v="story">Story 9:16</button><button type="button" data-v="square">Square</button>
+  </div>
+  <button class="btn" id="dl" type="button">Download flyer (PNG)</button>
+  <div class="seg" id="shareRow" style="margin-top:10px"><button type="button" id="shareBtn">Share flyer</button><button type="button" id="copyBtn">Copy image</button></div>
+  <p class="note" id="shareNote">Share opens your phone's share sheet, where you can pick WhatsApp, Facebook or Instagram.</p>
+</section>
+
+<main class="preview" id="pv">
+  <div class="wrap" id="wrap">
+    <div id="stage">
+      <div class="flyer" id="flyer">
+        <div class="topbar"><img id="logoOut" alt=""><span id="leagueOut">eFootball Champions League</span></div>
+        <div class="pills"><div class="pill p1" id="weekOut">WEEK 1</div><div class="pill p2" id="labelOut">WINNER</div></div>
+        <div class="title"><div class="l1"><b id="tL1">PLAYER</b><span>of the</span></div><div class="l2">WEEK</div></div>
+
+        <div class="card cs s"><div class="mat">
+          <div class="photo"><svg viewBox="0 0 100 100"><circle cx="50" cy="34" r="18" fill="#fff"/><path d="M12 100c2-30 20-42 38-42s36 12 38 42z" fill="#fff"/></svg><img id="photoOut" alt="" hidden></div>
+          <div class="namebar"><span id="nameOut">Player Name</span></div>
+        </div></div>
+        <div class="stats s">
+          <div class="chip"><b id="gOut">0</b><i>GOALS</i></div>
+          <div class="chip"><b id="rOut">9.0</b><i>RATING</i></div>
+          <div class="chip"><b id="aOut">0</b><i>ASSISTS</i></div>
+        </div>
+
+        <div class="card c2 t"><div class="rank">2</div><div class="mat"><div class="photo"><svg viewBox="0 0 100 100"><circle cx="50" cy="34" r="18" fill="#fff"/><path d="M12 100c2-30 20-42 38-42s36 12 38 42z" fill="#fff"/></svg><img id="i2" alt="" hidden></div><div class="namebar"><span id="o2">Second Player</span></div></div></div>
+        <div class="card c3 t"><div class="rank">3</div><div class="mat"><div class="photo"><svg viewBox="0 0 100 100"><circle cx="50" cy="34" r="18" fill="#fff"/><path d="M12 100c2-30 20-42 38-42s36 12 38 42z" fill="#fff"/></svg><img id="i3" alt="" hidden></div><div class="namebar"><span id="o3">Third Player</span></div></div></div>
+        <div class="card c1 t"><div class="rank">1</div><div class="mat"><div class="photo"><svg viewBox="0 0 100 100"><circle cx="50" cy="34" r="18" fill="#fff"/><path d="M12 100c2-30 20-42 38-42s36 12 38 42z" fill="#fff"/></svg><img id="i1" alt="" hidden></div><div class="namebar"><span id="o1">First Player</span></div></div></div>
+
+        <div class="bottom"><div class="qr" id="qrBox"></div><div class="band" id="band"></div><div class="club s" id="clubB"><img id="clubOut" alt=""></div></div>
+        <div class="foot" id="footOut">Season 1, @yourleague</div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const flyer = $('flyer');
+
+/* Shrink text until it fits its box */
+function fit(el, max, min, limit){
+  const box = limit || el.clientWidth; if(!box) return;
+  let s = max; el.style.fontSize = s + 'px';
+  while (el.scrollWidth > box && s > min) { s -= 2; el.style.fontSize = s + 'px'; }
+}
+function fitAll(){
+  fit($('nameOut'),58,26); fit($('o1'),36,16); fit($('o2'),32,16); fit($('o3'),32,16);
+  const bar = $('leagueOut'), logoW = $('logoOut').classList.contains('on') ? 150 : 0;
+  bar.style.fontSize='36px'; let s=36;
+  while (bar.scrollWidth > 680 - logoW && s > 18) { s -= 2; bar.style.fontSize = s + 'px'; }
+}
+
+/* Text bindings */
+const up = v => (v||'').toUpperCase();
+function bind(inp,out,fn){ $(inp).addEventListener('input', e => { $(out).textContent = fn(e.target.value); fitAll(); }); }
+bind('leagueIn','leagueOut',v=>v);
+bind('weekIn','weekOut',v=>'WEEK ' + (v||'-'));
+bind('labelIn','labelOut',v=>up(v));
+bind('goalsIn','gOut',v=>v||'0'); bind('assistsIn','aOut',v=>v||'0'); bind('ratingIn','rOut',v=>v||'-');
+bind('footIn','footOut',v=>v);
+bind('nameIn','nameOut',v=>v||'Player Name');
+['1','2','3'].forEach(n=>bind('n'+n,'o'+n,v=>v||'Player'));
+document.fonts.ready.then(fitAll);
+
+/* Images */
+function readImg(input,cb){ const f=input.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>cb(r.result); r.readAsDataURL(f); }
+/* Photo position and zoom */
+const photoState = {}, origs = {}, cut = {};
+const clamp = v => Math.max(-1, Math.min(1, v));
+function renderPhoto(id){
+  const st = photoState[id], img = $(id); if(!st) return;
+  const ph = img.parentElement, w = ph.clientWidth, h = ph.clientHeight; if(!w) return;
+  const c = Math.max(w/st.nw, h/st.nh), dw = st.nw*c, dh = st.nh*c;
+  st.mx = Math.max(0,(dw*st.z - w)/2); st.my = Math.max(0,(dh*st.z - h)/2);
+  img.style.width = dw + 'px'; img.style.height = dh + 'px';
+  img.style.transform = 'translate(-50%,-50%) translate(' + (st.ux*st.mx) + 'px,' + (st.uy*st.my) + 'px) scale(' + st.z + ')';
+}
+function renderAll(){ Object.keys(photoState).forEach(renderPhoto); }
+function syncAdj(id){
+  const box = document.querySelector('.adj[data-for="'+id+'"]'), st = photoState[id]; if(!box||!st) return;
+  box.querySelector('[data-k=z]').value = st.z*100;
+  box.querySelector('[data-k=ux]').value = st.ux*100;
+  box.querySelector('[data-k=uy]').value = st.uy*100;
+}
+document.querySelectorAll('.adj').forEach(box => {
+  const id = box.dataset.for;
+  box.innerHTML = '<p>Drag the photo in the preview with a mouse, or use the sliders.</p>' +
+    '<label class="l">Zoom</label><input type="range" min="100" max="300" value="100" data-k="z" aria-label="Zoom">' +
+    '<label class="l">Move left or right</label><input type="range" min="-100" max="100" value="0" data-k="ux" aria-label="Move left or right">' +
+    '<label class="l">Move up or down</label><input type="range" min="-100" max="100" value="100" data-k="uy" aria-label="Move up or down">' +
+    '<button type="button" class="mini">Reset photo position</button>' +
+    '<button type="button" class="mini" data-act="bg">Remove background</button><p class="st" aria-live="polite"></p>';
+  box.addEventListener('input', e => { const k = e.target.dataset.k, st = photoState[id]; if(!k||!st) return;
+    st[k] = k==='z' ? e.target.value/100 : e.target.value/100; renderPhoto(id); });
+  box.querySelector('.mini').onclick = () => { const st = photoState[id]; if(!st) return; st.z=1; st.ux=0; st.uy=1; syncAdj(id); renderPhoto(id); };
+
+  const bgBtn = box.querySelector('[data-act=bg]'), stat = box.querySelector('.st');
+  bgBtn.onclick = async () => {
+    if(!photoState[id]) return;
+    if(cut[id]){ cut[id] = false; loadInto(id, origs[id], true); stat.textContent = ''; return; }
+    bgBtn.disabled = true; stat.textContent = 'Loading the model. The first run downloads about 40 MB.';
+    try{
+      const mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
+      const blob = await mod.removeBackground(origs[id], {output:{format:'image/png'},
+        progress:(key,cur,tot) => { stat.textContent = key.indexOf('fetch')===0 ? 'Downloading model ' + Math.round(cur/tot*100) + '%' : 'Removing background...'; }});
+      const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+      cut[id] = true; loadInto(id, url, true); stat.textContent = 'Done. Adjust the position if needed.';
+    }catch(err){ stat.textContent = 'Could not remove the background. Check your internet connection and try again.'; }
+    bgBtn.disabled = false;
+  };
+
+  /* mouse and pen drag on the preview (touch keeps page scrolling, use the sliders) */
+  const ph = $(id).parentElement; let d = null;
+  ph.addEventListener('pointerdown', e => { const st = photoState[id]; if(e.pointerType==='touch'||!st) return;
+    d = {x:e.clientX,y:e.clientY,ux:st.ux,uy:st.uy}; ph.setPointerCapture(e.pointerId); e.preventDefault(); });
+  ph.addEventListener('pointermove', e => { if(!d) return; const st = photoState[id];
+    const k = $('wrap').getBoundingClientRect().width/1080;
+    if(st.mx) st.ux = clamp(d.ux + (e.clientX-d.x)/k/st.mx);
+    if(st.my) st.uy = clamp(d.uy + (e.clientY-d.y)/k/st.my);
+    renderPhoto(id); syncAdj(id); });
+  ['pointerup','pointercancel'].forEach(t => ph.addEventListener(t, () => { d = null; }));
+});
+function loadInto(id, src, keep){
+  const i = $(id);
+  i.onload = () => {
+    if(keep && photoState[id]){ photoState[id].nw = i.naturalWidth; photoState[id].nh = i.naturalHeight; }
+    else photoState[id] = {nw:i.naturalWidth, nh:i.naturalHeight, z:1, ux:0, uy:1};
+    i.hidden = false; i.previousElementSibling.style.display = 'none';
+    const ph = i.parentElement; ph.classList.add('has'); ph.classList.toggle('cut', !!cut[id]);
+    const box = document.querySelector('.adj[data-for="'+id+'"]'); box.hidden = false;
+    box.querySelector('[data-act=bg]').textContent = cut[id] ? 'Restore original' : 'Remove background';
+    syncAdj(id); renderPhoto(id);
+  };
+  i.src = src;
+}
+function showPhoto(id){ return src => {
+  origs[id] = src; cut[id] = false;
+  document.querySelector('.adj[data-for="'+id+'"] .st').textContent = '';
+  loadInto(id, src, false);
+}; }
+
+/* Face guide (preview only) */
+(function(){
+  const shapes = (c,w,d) => '<g fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"'+(d?' stroke-dasharray="3 2.5"':'')+'><ellipse cx="50" cy="36" rx="15" ry="19"/><path d="M14 100C16 76 32 66 50 66C68 66 84 76 86 100"/></g>';
+  const svg = '<svg class="guide" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+shapes('rgba(0,0,0,.45)',2.4,false)+shapes('#fff',1.1,true)+'</svg>';
+  document.querySelectorAll('.photo').forEach(ph => ph.insertAdjacentHTML('beforeend', svg));
+  const t = $('guideOn'); flyer.classList.toggle('guides', t.checked);
+  t.addEventListener('change', () => flyer.classList.toggle('guides', t.checked));
+})();
+$('photoIn').onchange = e => readImg(e.target, showPhoto('photoOut'));
+['1','2','3'].forEach(n => $('p'+n).onchange = e => readImg(e.target, showPhoto('i'+n)));
+$('logoIn').onchange = e => readImg(e.target, s => { $('logoOut').src=s; $('logoOut').classList.add('on'); fitAll(); });
+$('clubIn').onchange = e => readImg(e.target, s => { $('clubOut').src=s; $('clubB').classList.add('on'); });
+$('spIn').onchange = e => {
+  const band=$('band'); band.innerHTML=''; const files=[...e.target.files].slice(0,5);
+  files.forEach(f=>{ const r=new FileReader(); r.onload=()=>{ const i=new Image(); i.src=r.result; i.alt=''; band.appendChild(i); }; r.readAsDataURL(f); });
+  band.classList.toggle('on', files.length>0);
+};
+
+/* QR code */
+$('qrIn').addEventListener('input', e => {
+  const box=$('qrBox'); box.innerHTML=''; const v=e.target.value.trim();
+  if(v){ new QRCode(box,{text:v,width:140,height:140,colorDark:'#38003c',colorLight:'#ffffff'}); box.classList.add('on'); }
+  else box.classList.remove('on');
+});
+
+/* Segmented controls */
+function seg(id,cb){ const box=$(id); box.addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return;
+  box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); cb(b.dataset.v); }); }
+seg('modeSeg', v => { document.body.dataset.mode=v; flyer.classList.toggle('t3',v==='t'); $('tL1').textContent = v==='t' ? 'TOP 3' : 'PLAYER'; fitAll(); renderAll(); });
+seg('bgSeg', v => document.body.dataset.bg=v);
+let fmt='post'; seg('fmtSeg', v => fmt=v);
+
+/* Scale the flyer preview to the space available (width on phones, width and height on desktop) */
+function scale(){
+  let k = $('pv').clientWidth / 1080;
+  if (matchMedia('(min-width:861px)').matches) k = Math.min(k, (innerHeight - 48) / 1350);
+  k = Math.max(.1, Math.min(1, k));
+  $('stage').style.transform = 'scale(' + k + ')';
+  $('wrap').style.width = (1080 * k) + 'px';
+  $('wrap').style.height = (1350 * k) + 'px';
+}
+new ResizeObserver(scale).observe($('pv'));
+addEventListener('resize', scale); scale();
+
+/* Export: Post 1080x1350, Story 1080x1920, Square 1080x1080 */
+function frame(src,W,H){
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  const k=Math.max(W/src.width,H/src.height);
+  x.filter='blur(36px)'; x.drawImage(src,(W-src.width*k)/2,(H-src.height*k)/2,src.width*k,src.height*k); x.filter='none';
+  x.fillStyle = document.body.dataset.bg==='night' ? 'rgba(20,0,25,.4)' : 'rgba(255,255,255,.25)'; x.fillRect(0,0,W,H);
+  const m=Math.min(W/src.width,H/src.height);
+  x.drawImage(src,(W-src.width*m)/2,(H-src.height*m)/2,src.width*m,src.height*m);
+  return c;
+}
+async function makeCanvas(){
+  const opt = {pixelRatio:1, cacheBust:true, width:1080, height:1350, filter: n => !(n.classList && n.classList.contains('guide'))};
+  await htmlToImage.toCanvas(flyer, opt);           /* warm-up pass for Safari */
+  let out = await htmlToImage.toCanvas(flyer, opt);
+  if (fmt==='story') out = frame(out,1080,1920);
+  if (fmt==='square') out = frame(out,1080,1080);
+  return out;
+}
+const toBlob = c => new Promise(r => c.toBlob(r, 'image/png'));
+function fileName(){
+  const name = document.body.dataset.mode==='t' ? 'top-3' : ($('nameIn').value||'player').trim().replace(/\s+/g,'-').toLowerCase();
+  return 'potw-' + name + '-' + fmt + '.png';
+}
+$('dl').addEventListener('click', async () => {
+  const btn=$('dl'); btn.textContent='Creating...'; btn.disabled=true;
+  try {
+    const out = await makeCanvas();
+    const a=document.createElement('a'); a.download=fileName(); a.href=out.toDataURL('image/png'); a.click();
+  } catch(err){ alert('Could not create the image. Check that your photos loaded and try again.'); }
+  btn.textContent='Download flyer (PNG)'; btn.disabled=false;
+});
+
+/* Share and copy */
+const testFile = new File([''], 'a.png', {type:'image/png'});
+const canShare = !!(navigator.canShare && navigator.canShare({files:[testFile]}));
+const canCopy = !!(navigator.clipboard && window.ClipboardItem);
+if (!canShare) $('shareBtn').style.display = 'none';
+if (!canCopy) $('copyBtn').style.display = 'none';
+if (!canShare || !canCopy) $('shareRow').style.gridTemplateColumns = '1fr';
+if (!canShare && !canCopy) { $('shareRow').style.display = 'none'; $('shareNote').style.display = 'none'; }
+if (!canShare && canCopy) $('shareNote').textContent = 'Copy the image, then paste it into WhatsApp Web, Facebook or Discord.';
+let pendingBlob = null;
+$('shareBtn').addEventListener('click', async () => {
+  const btn = $('shareBtn'); let blob = pendingBlob; pendingBlob = null;
+  btn.disabled = true; if(!blob) btn.textContent = 'Creating...';
+  try {
+    if (!blob) blob = await toBlob(await makeCanvas());
+    await navigator.share({files:[new File([blob], fileName(), {type:'image/png'})], title:'Player of the Week'});
+    btn.textContent = 'Share flyer';
+  } catch(err){
+    if (err.name === 'NotAllowedError' && blob) { pendingBlob = blob; btn.textContent = 'Tap again to share'; }
+    else { btn.textContent = 'Share flyer'; if (err.name !== 'AbortError') alert('Could not share the flyer. Try Download instead.'); }
+  }
+  btn.disabled = false;
+});
+$('copyBtn').addEventListener('click', async () => {
+  const btn = $('copyBtn'); btn.disabled = true; btn.textContent = 'Creating...';
+  try {
+    await navigator.clipboard.write([new ClipboardItem({'image/png': makeCanvas().then(toBlob)})]);
+    btn.textContent = 'Copied';
+  } catch(err){ btn.textContent = 'Copy image'; alert('Could not copy the image. Try Download instead.'); }
+  setTimeout(() => { btn.textContent = 'Copy image'; btn.disabled = false; }, 1600);
+});
+</script>
+</body>
+</html>
