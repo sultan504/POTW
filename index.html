@@ -370,8 +370,27 @@ function frame(src,W,H){
   x.drawImage(src,(W-src.width*m)/2,(H-src.height*m)/2,src.width*m,src.height*m);
   return c;
 }
+/* Embed the Google font ourselves so the export never depends on reading a cross-origin stylesheet */
+let fontCss = null;
+async function getFontCss(){
+  if (fontCss !== null) return fontCss;
+  try {
+    const link = document.querySelector('link[href*="fonts.googleapis.com/css2"]');
+    let css = await (await fetch(link.href)).text();
+    const urls = [...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map(m => m[1]))];
+    await Promise.all(urls.map(async u => {
+      const blob = await (await fetch(u)).blob();
+      const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+      css = css.split(u).join(data);
+    }));
+    fontCss = css;
+  } catch(err){ console.error('Font embed failed', err); fontCss = ''; }
+  return fontCss;
+}
 async function makeCanvas(){
-  const opt = {pixelRatio:1, cacheBust:true, width:1080, height:1350, filter: n => !(n.classList && n.classList.contains('guide'))};
+  const opt = {pixelRatio:1, width:1080, height:1350, filter: n => !(n.classList && n.classList.contains('guide'))};
+  const css = await getFontCss();
+  if (css) opt.fontEmbedCSS = css; else opt.skipFonts = true;   /* fallback: export with a system font instead of failing */
   await htmlToImage.toCanvas(flyer, opt);           /* warm-up pass for Safari */
   let out = await htmlToImage.toCanvas(flyer, opt);
   if (fmt==='story') out = frame(out,1080,1920);
@@ -388,7 +407,7 @@ $('dl').addEventListener('click', async () => {
   try {
     const out = await makeCanvas();
     const a=document.createElement('a'); a.download=fileName(); a.href=out.toDataURL('image/png'); a.click();
-  } catch(err){ alert('Could not create the image. Check that your photos loaded and try again.'); }
+  } catch(err){ console.error(err); alert('Could not create the image. Check that your photos loaded and try again.'); }
   btn.textContent='Download flyer (PNG)'; btn.disabled=false;
 });
 
